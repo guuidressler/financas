@@ -771,12 +771,9 @@
     });
     if (!daPessoa.length) return '';
     const f = S.filtroMov, l = daPessoa.filter(m => f === 'todas' || OP_GRUPO[m.op] === f);
-    const soma = g => daPessoa.filter(m => OP_GRUPO[m.op] === g).reduce((s, m) => s + m.valor, 0);
     const vis = S.movTudo ? l : l.slice(0, 15);
-    const fm = window.innerWidth < 600 ? fmt0 : fmt;
     const chip = (k, t) => `<button data-fmov="${k}" class="${f === k ? 'on' : ''}">${t}</button>`;
     return `<div class="card" id="inv-hist"><h3>Histórico de movimentações</h3>
-      <div class="split" style="margin:4px 0 10px"><div>Aplicado<b>${fm(soma('entradas'))}</b></div><div>Resgatado<b>${fm(soma('resgates'))}</b></div><div>Proventos<b>${fm(soma('proventos'))}</b></div></div>
       <div class="chips">${chip('todas', 'Todas')}${chip('entradas', 'Aplicações')}${chip('resgates', 'Resgates')}${chip('proventos', 'Proventos')}</div>
       ${vis.map(m => { const sai = OP_GRUPO[m.op] === 'resgates', sal = m.op === 'Atualização de saldo';
         return `<div class="item"><div class="main" onclick="S.movs=S.movsTodas;formMov('${m.ativoId}','${m.op}','${m.id}')"><div class="t">${esc(m.ativo)}</div>
