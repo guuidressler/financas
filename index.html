@@ -204,8 +204,9 @@
     .hgrid b { font-size: 16px; }
     main { padding: 20px 28px; }
     #tabLancar { max-width: 620px; margin: 0 auto; }
-    #hist, #inv, #painel, #esp { columns: 2; column-gap: 16px; }
-    #hist > *, #inv > *, #painel > *, #esp > * { break-inside: avoid; }
+    #hist, #painel, #esp { columns: 2; column-gap: 16px; }
+    #inv { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } /* colunas fixas: o histórico não empurra os painéis de lado */
+    #hist > *, #painel > *, #esp > * { break-inside: avoid; }
     #segPessoa { max-width: 420px; }
     .ovl { align-items: center; }
     .sheet { border-radius: 18px; max-height: 88vh; }
@@ -824,7 +825,7 @@
         <div class="grp-sub">aplicado ${fmt(ap)} · ${ehBolsa(t) ? 'resultado' : 'rendimento'} <span class="${rd < 0 ? 'neg' : 'pos'}">${fmt(rd)}</span></div>${l.map(item).join('')}</div>`;
     }).join('');
     const r = d.reserva, res = d.ativos.find(a => a.ativo && a.tipo === 'Reserva');
-    $('inv').innerHTML = `
+    $('inv').innerHTML = `<div class="invcol">
       <div class="card"><div class="grp-h"><h3>Relatório · ${esc(nome)}</h3><b>${fmt(tot.valor)}</b></div>
         <div class="kpis" style="margin-top:8px">
           <div class="kpi"><small>Aplicado</small><b>${fmt(tot.aplicado)}</b></div>
@@ -838,9 +839,10 @@
           ${r.meta ? `<div class="prog"><i style="width:${Math.min(100, r.pct * 100)}%"></i></div><div class="grp-sub">${Math.round(r.pct * 100)}% de ${fmt(r.meta)} · faltam ${fmt(Math.max(0, r.meta - r.valor))}</div>` : '<div class="grp-sub">Sem meta definida.</div>'}
           <div class="btnrow"><button class="pri" onclick="formMov('${res.id}','Aplicação')">Aportar</button><button onclick="formMov('${res.id}','Resgate')">Resgatar</button><button onclick="formMeta()">${r.meta ? 'Alterar meta' : 'Definir meta'}</button></div></div>` : ''}
       ${secoes || `<div class="card"><div class="hint">Nenhum investimento ${p === 'total' ? '' : p === 'eu' ? 'seu ' : 'da ' + esc(d.esposa) + ' '}ainda.</div></div>`}
+      </div><div class="invcol">
       ${histMovHtml(d, p)}
       <div class="btnrow" style="margin-bottom:12px"><button class="pri" id="btnNovoAtivo">+ Novo investimento</button></div>
-      ${d.ativos.some(a => !a.ativo) ? `<div class="card"><h3>Encerrados</h3>${d.ativos.filter(a => !a.ativo).map(a => `<div class="item prev"><div class="main" onclick="abrirAtivo('${a.id}')"><div class="t">${esc(a.nome)}</div><div class="s">${esc(a.tipo)}</div></div></div>`).join('')}</div>` : ''}`;
+      ${d.ativos.some(a => !a.ativo) ? `<div class="card"><h3>Encerrados</h3>${d.ativos.filter(a => !a.ativo).map(a => `<div class="item prev"><div class="main" onclick="abrirAtivo('${a.id}')"><div class="t">${esc(a.nome)}</div><div class="s">${esc(a.tipo)}</div></div></div>`).join('')}</div>` : ''}</div>`;
     $('btnNovoAtivo').onclick = () => formAtivo(null, { titular: p === 'esposa' ? d.esposa : 'Eu' });
   }
   function formAtivo(id, pre) {
