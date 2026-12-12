@@ -282,8 +282,8 @@
   <section id="tabHist" class="hidden"><div id="hist"><div class="loading">Carregando…</div></div></section>
 
   <section id="tabInv" class="hidden">
-    <div class="seg" id="segPessoa" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
-      <button data-p="eu" class="on">Você</button><button data-p="esposa" class="nmEsp">Mariana</button>
+    <div class="seg" id="segPessoa" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:12px">
+      <button data-p="total">Total</button><button data-p="eu" class="on">Você</button><button data-p="esposa" class="nmEsp">Mariana</button>
     </div>
     <div id="inv"><div class="loading">Carregando…</div></div>
   </section>
@@ -767,6 +767,7 @@
     const dono = a => a.titular === 'Conjunta' ? 'conj' : a.titular === d.esposa ? 'esposa' : 'eu';
     const daPessoa = S.movsTodas.filter(m => {
       const a = d.ativos.find(x => x.id === m.ativoId); if (!a) return false;
+      if (p === 'total') return true;
       const o = dono(a); return o === 'conj' ? (m.quem === d.esposa ? 'esposa' : 'eu') === p : o === p;
     });
     if (!daPessoa.length) return '';
@@ -783,6 +784,12 @@
   }
   // Parte de uma pessoa ('eu' ou 'esposa') em um ativo; null se não for dela
   function parte(a, p) {
+    if (p === 'total') { // soma da parte de cada um
+      const u = parte(a, 'eu'), v = parte(a, 'esposa'), z = { valor: 0, aplicado: 0, rend: 0, liquido: 0 };
+      if (!u && !v) return null;
+      for (const k in z) z[k] = (u ? u[k] : 0) + (v ? v[k] : 0);
+      return Object.assign(z, { conj: a.titular === 'Conjunta', pct: 1, total: true });
+    }
     const dono = a.titular === 'Conjunta' ? 'conj' : a.titular === S.inv.esposa ? 'esposa' : 'eu';
     if (dono !== 'conj' && dono !== p) return null;
     const valor = dono === 'conj' ? (a[p] || 0) : a.valor;
@@ -794,7 +801,7 @@
   function renderInv(d) {
     S.inv = d;
     if (d.avisoCdi) toast(d.avisoCdi, true);
-    const p = S.pessoa, nome = p === 'eu' ? 'Você' : d.esposa;
+    const p = S.pessoa, nome = p === 'total' ? 'Total' : p === 'eu' ? 'Você' : d.esposa;
     document.querySelectorAll('#segPessoa button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
     const ativos = d.ativos.filter(a => a.ativo).map(a => ({ a, x: parte(a, p) })).filter(o => o.x && (!o.x.conj || o.x.valor || o.x.aplicado));
     const tot = ativos.reduce((s, o) => ({ valor: s.valor + o.x.valor, aplicado: s.aplicado + o.x.aplicado, liquido: s.liquido + o.x.liquido, rend: s.rend + o.x.rend }),
@@ -803,10 +810,10 @@
       if (ehBolsa(a.tipo)) {
         const pm = a.qtd ? a.investido / a.qtd : 0, varp = pm && a.cotacao ? (a.cotacao / pm - 1) : null;
         return `${a.qtd} ${a.tipo === 'FII' ? 'cotas' : 'ações'} · pago ${fmt(pm)} · hoje ${a.cotacao ? fmt(a.cotacao) : '–'}${varp !== null ? ` · <span class="${varp < 0 ? 'neg' : 'pos'}">${varp >= 0 ? '+' : ''}${(varp * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>` : ''}`
-          + (x.conj ? ` · conjunta (${Math.round(x.pct * 100)}%)` : '');
+          + (x.conj ? (x.total ? ' · conjunta' : ` · conjunta (${Math.round(x.pct * 100)}%)`) : '');
       }
       return esc([a.indexador === 'CDI' ? num2(a.taxa) + '% do CDI' : a.indexador === 'Prefixado' ? num2(a.taxa) + '% a.a.' : 'saldo informado', a.liquidez ? 'liquidez ' + a.liquidez.toLowerCase() : '', a.inst,
-        x.conj ? 'conjunta · ' + Math.round(x.pct * 100) + '% ' + (p === 'eu' ? 'seu' : 'dela') : ''].filter(Boolean).join(' · '));
+        x.conj ? (x.total ? 'conjunta' : 'conjunta · ' + Math.round(x.pct * 100) + '% ' + (p === 'eu' ? 'seu' : 'dela')) : ''].filter(Boolean).join(' · '));
     };
     const item = o => `<div class="item"><div class="main" onclick="abrirAtivo('${o.a.id}')"><div class="t">${esc(o.a.nome)}</div><div class="s">${detalhe(o.a, o.x)}</div></div>
       <div class="v">${fmt(o.x.valor)}<small class="${o.x.rend < 0 ? 'neg' : 'pos'}">${o.x.rend >= 0 ? '+' : ''}${fmt(o.x.rend)}</small></div></div>`;
@@ -830,11 +837,11 @@
       ${res ? `<div class="card"><div class="grp-h"><h3>Meta da reserva (total do casal)</h3><b>${fmt(r.valor)}</b></div>
           ${r.meta ? `<div class="prog"><i style="width:${Math.min(100, r.pct * 100)}%"></i></div><div class="grp-sub">${Math.round(r.pct * 100)}% de ${fmt(r.meta)} · faltam ${fmt(Math.max(0, r.meta - r.valor))}</div>` : '<div class="grp-sub">Sem meta definida.</div>'}
           <div class="btnrow"><button class="pri" onclick="formMov('${res.id}','Aplicação')">Aportar</button><button onclick="formMov('${res.id}','Resgate')">Resgatar</button><button onclick="formMeta()">${r.meta ? 'Alterar meta' : 'Definir meta'}</button></div></div>` : ''}
-      ${secoes || `<div class="card"><div class="hint">Nenhum investimento ${p === 'eu' ? 'seu' : 'da ' + esc(d.esposa)} ainda.</div></div>`}
+      ${secoes || `<div class="card"><div class="hint">Nenhum investimento ${p === 'total' ? '' : p === 'eu' ? 'seu ' : 'da ' + esc(d.esposa) + ' '}ainda.</div></div>`}
       ${histMovHtml(d, p)}
       <div class="btnrow" style="margin-bottom:12px"><button class="pri" id="btnNovoAtivo">+ Novo investimento</button></div>
       ${d.ativos.some(a => !a.ativo) ? `<div class="card"><h3>Encerrados</h3>${d.ativos.filter(a => !a.ativo).map(a => `<div class="item prev"><div class="main" onclick="abrirAtivo('${a.id}')"><div class="t">${esc(a.nome)}</div><div class="s">${esc(a.tipo)}</div></div></div>`).join('')}</div>` : ''}`;
-    $('btnNovoAtivo').onclick = () => formAtivo(null, { titular: p === 'eu' ? 'Eu' : d.esposa });
+    $('btnNovoAtivo').onclick = () => formAtivo(null, { titular: p === 'esposa' ? d.esposa : 'Eu' });
   }
   function formAtivo(id, pre) {
     const es = S.inv.esposa;
